@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISO 27001 BIA Questionnaire Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .explanation-card {
+            transition: all 0.3s ease-in-out;
+            border-left-width: 4px;
+        }
+        .card-good { border-color: #22c55e; }
+        .card-okay { border-color: #f59e0b; }
+        .card-poor { border-color: #ef4444; }
+        [x-cloak] { display: none; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">BIA Questionnaire Design Tool</h1>
+            <p class="mt-2 text-lg text-gray-600">Learn how to craft effective questions for an ISO 27001 Business Impact Analysis.</p>
+        </header>
+
+        <div x-data="questionnaireApp()">
+            <div class="space-y-12">
+                
+                <!-- Main Content: Question Categories -->
+                <main class="space-y-8">
+                    <div>
+                        <h2 class="text-2xl font-semibold mb-4 border-b pb-2">1. Choose Your Questions</h2>
+                        <p class="text-gray-600 mb-6">For each category, check out the "Good," "Okay," and "Poor" examples. Click on an option to see the reasoning behind its rating. Pick which question you'd like to add to your BIA questionnaire at the bottom of the page.</p>
+                    </div>
+
+                    <!-- Categories Loop -->
+                    <template x-for="(category, catIndex) in categories" :key="catIndex">
+                        <section class="bg-white p-6 rounded-lg shadow-md">
+                            <h3 class="text-xl font-bold text-indigo-700" x-text="category.title"></h3>
+                            <p class="text-sm text-gray-500 mb-2" x-text="`ISO 27001 Annex A Control: ${category.iso_control}`"></p>
+                            <p class="text-gray-600 mb-6" x-text="category.description"></p>
+
+                            <!-- Question Set within Category -->
+                            <div class="space-y-4">
+                                <template x-for="(question, qIndex) in category.questions" :key="qIndex">
+                                    <div class="space-y-4 p-4 border border-gray-200 rounded-lg">
+                                        <h4 class="font-semibold text-gray-700" x-text="`Question Set ${qIndex + 1}: ${question.topic}`"></h4>
+                                        <!-- Options: Good, Okay, Poor -->
+                                        <div class="space-y-3">
+                                            <template x-for="option in question.options" :key="option.rating">
+                                                <div class="p-4 rounded-md explanation-card" :class="{
+                                                    'card-good bg-green-50': option.rating === 'good',
+                                                    'card-okay bg-yellow-50': option.rating === 'okay',
+                                                    'card-poor bg-red-50': option.rating === 'poor'
+                                                }">
+                                                    <div @click="toggleExplanation(catIndex, qIndex, option.rating)" class="cursor-pointer flex items-start">
+                                                        <span class="mr-3 font-bold text-sm" :class="{
+                                                            'text-green-700': option.rating === 'good',
+                                                            'text-yellow-700': option.rating === 'okay',
+                                                            'text-red-700': option.rating === 'poor'
+                                                        }" x-text="option.rating.charAt(0).toUpperCase() + option.rating.slice(1)"></span>
+                                                        <p class="flex-1" x-text="option.text"></p>
+                                                        <svg xmlns="http://www.w.org/2000/svg" class="h-5 w-5 ml-2 text-gray-400 transition-transform" :class="{'rotate-180': question.showExplanation === option.rating}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                        </svg>
+                                                    </div>
+                                                    <div x-show="question.showExplanation === option.rating" x-cloak x-transition class="mt-3 pt-3 border-t text-sm" :class="{
+                                                        'text-green-800 border-green-200': option.rating === 'good',
+                                                        'text-yellow-800 border-yellow-200': option.rating === 'okay',
+                                                        'text-red-800 border-red-200': option.rating === 'poor'
+                                                    }">
+                                                        <strong class="font-semibold">Rationale:</strong> <span x-text="option.explanation"></span>
+                                                        <div class="text-right mt-3">
+                                                            <button @click.stop="addQuestion(catIndex, qIndex, option)" 
+                                                                    :disabled="isQuestionAdded(catIndex, qIndex, option)"
+                                                                    class="px-4 py-2 text-sm font-medium rounded-md transition-colors"
+                                                                    :class="{
+                                                                        'bg-indigo-600 text-white hover:bg-indigo-700': !isQuestionAdded(catIndex, qIndex, option),
+                                                                        'bg-gray-300 text-gray-500 cursor-not-allowed': isQuestionAdded(catIndex, qIndex, option)
+                                                                    }">
+                                                                <span x-show="!isQuestionAdded(catIndex, qIndex, option)">✓ Add to Questionnaire</span>
+                                                                <span x-show="isQuestionAdded(catIndex, qIndex, option)">✓ Added</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </section>
+                    </template>
+                </main>
+
+                <!-- Generated Questionnaire -->
+                <aside>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-semibold mb-4 border-b pb-2">2. Your BIA Questionnaire</h2>
+                        <div x-show="selectedQuestions.length === 0" class="text-center text-gray-500 py-8">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <p class="mt-2">Your selected questions will appear here.</p>
+                        </div>
+
+                        <div x-show="selectedQuestions.length > 0" x-cloak>
+                            <ul class="space-y-4 list-decimal list-inside text-gray-700">
+                                <template x-for="(question, index) in selectedQuestions" :key="index">
+                                    <li class="pl-2">
+                                        <span x-text="question.text"></span>
+                                        <button @click="removeQuestion(index)" class="ml-2 text-red-500 hover:text-red-700 text-xs font-semibold">[Remove]</button>
+                                    </li>
+                                </template>
+                            </ul>
+                            <div class="mt-8 pt-4 border-t">
+                                <button @click="copyToClipboard()" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded-md hover:bg-green-700 transition-colors">
+                                    <span x-text="copyButtonText"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function questionnaireApp() {
+            return {
+                copyButtonText: 'Copy to Clipboard',
+                selectedQuestions: [],
+                categories: [
+                    // Category 1: Identifying Critical Processes
+                    {
+                        title: 'Identifying Critical Business Processes',
+                        iso_control: 'A.17.1.1',
+                        description: 'The first step is to understand which business processes are most critical to the organisation\'s mission. These questions help department heads identify and prioritise their core functions.',
+                        questions: [
+                            {
+                                topic: 'Core Functions',
+                                showExplanation: null,
+                                options: [
+                                    { rating: 'good', text: 'Please list the top 3-5 most critical business processes for your department. For each, what is the primary output or service delivered?', explanation: 'Specific, actionable, and open-ended. It asks for prioritisation ("top 3-5") and links processes to outcomes, which is key for impact analysis.' },
+                                    { rating: 'okay', text: 'What does your department do?', explanation: 'Too broad. It will likely elicit a long, unprioritised list of tasks rather than focusing on critical processes.' },
+                                    { rating: 'poor', text: 'Are your departmental functions important?', explanation: 'A leading, closed question that provides no useful data. The answer will always be "yes".' }
+                                ]
+                            },
+                            {
+                                topic: 'Process Dependencies',
+                                showExplanation: null,
+                                options: [
+                                    { rating: 'good', text: 'Which other departments, systems, or third-party vendors does this process depend on to function correctly?', explanation: 'Directly asks for dependencies, which is crucial for understanding cascading failures. It covers internal and external factors.' },
+                                    { rating: 'okay', text: 'Do you work with other teams?', explanation: 'Vague. "Work with" is not specific enough to identify critical dependencies needed for the BIA.' },
+                                    { rating: 'poor', text: 'Is your department a silo?', explanation: 'Uses jargon ("silo") and is a yes/no question that sounds accusatory, potentially shutting down a productive conversation.' }
+                                ]
+                            }
+                        ]
+                    },
+                    // Category 2: Impact Analysis
+                    {
+                        title: 'Impact Analysis (Qualitative & Quantitative)',
+                        iso_control: 'A.17.1.2',
+                        description: 'Once processes are identified, you need to quantify the impact of their disruption over time. This helps in setting recovery priorities.',
+                        questions: [
+                            {
+                                topic: 'Financial Impact',
+                                showExplanation: null,
+                                options: [
+                                    { rating: 'good', text: 'What would be the estimated financial impact (e.g., lost revenue, fines) if this process were unavailable for 1 hour, 1 day, and 1 week?', explanation: 'Asks for quantitative data across specific timeframes, which is essential for calculating RTO/RPO. It provides clear intervals for estimation.' },
+                                    { rating: 'okay', text: 'How much money would we lose if this process goes down?', explanation: 'Lacks a timeframe, making the answer difficult to quantify and compare against other processes.' },
+                                    { rating: 'poor', text: 'Would it be bad if this process stopped working?', explanation: 'Subjective and yields no measurable data for risk analysis.' }
+                                ]
+                            },
+                             {
+                                topic: 'Reputational Impact',
+                                showExplanation: null,
+                                options: [
+                                    { rating: 'good', text: 'Describe the potential impact on customer trust, brand reputation, and regulatory compliance if this service were disrupted.', explanation: 'Focuses on specific qualitative impacts, guiding the department head to think about non-financial consequences that are critical for a BIA.' },
+                                    { rating: 'okay', text: 'What would our customers think?', explanation: 'A bit vague and speculative. It doesn\'t prompt for specific areas of reputational damage like compliance or trust.' },
+                                    { rating: 'poor', text: 'Will people get mad?', explanation: 'Overly simplistic and unprofessional. It doesn\'t encourage a detailed risk assessment.' }
+                                ]
+                            }
+                        ]
+                    },
+                    // Category 3: Defining Recovery Objectives
+                    {
+                        title: 'Defining Recovery Objectives',
+                        iso_control: 'A.17.2.1',
+                        description: 'These questions help establish the Recovery Time Objective (RTO) and Recovery Point Objective (RPO) for critical systems and processes.',
+                        questions: [
+                            {
+                                topic: 'Recovery Time Objective (RTO)',
+                                showExplanation: null,
+                                options: [
+                                    { rating: 'good', text: 'What is the absolute maximum amount of time this process can be unavailable before causing significant, unacceptable damage to the business?', explanation: 'This is the classic definition of RTO, phrased in a clear, business-focused way. It forces a specific time-based answer.' },
+                                    { rating: 'okay', text: 'How quickly do you need this system back online?', explanation: 'This often elicits an ideal ("immediately!") rather than a realistic maximum acceptable downtime.' },
+                                    { rating: 'poor', text: 'Do you need this system to be available 24/7?', explanation: 'A leading, closed question. Most will say yes, even if not true, which skews the BIA results and leads to unnecessarily high costs.' }
+                                ]
+                            },
+                            {
+                                topic: 'Recovery Point Objective (RPO)',
+                                showExplanation: null,
+                                options: [
+                                    { rating: 'good', text: 'In a disaster recovery scenario, what is the maximum amount of data, measured in time (e.g., 15 minutes, 4 hours), that would be acceptable to lose?', explanation: 'Clearly defines RPO in terms of data loss measured by time, which is the standard and correct way to frame the question.' },
+                                    { rating: 'okay', text: 'How much data can you afford to lose?', explanation: 'Ambiguous. "How much" could mean number of records, megabytes, or time. The lack of a time-based measure makes it less useful.' },
+                                    { rating: 'poor', text: 'Is losing data a problem?', explanation: 'A useless question. The answer is always yes and provides no value for determining backup frequency or recovery strategies.' }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+
+                toggleExplanation(catIndex, qIndex, rating) {
+                    if (this.categories[catIndex].questions[qIndex].showExplanation === rating) {
+                        this.categories[catIndex].questions[qIndex].showExplanation = null;
+                    } else {
+                        this.categories[catIndex].questions[qIndex].showExplanation = rating;
+                    }
+                },
+
+                addQuestion(catIndex, qIndex, option) {
+                    const questionId = `${catIndex}-${qIndex}-${option.rating}`;
+                    if (!this.selectedQuestions.some(q => q.id === questionId)) {
+                        this.selectedQuestions.push({
+                            id: questionId,
+                            text: option.text
+                        });
+                    }
+                },
+
+                isQuestionAdded(catIndex, qIndex, option) {
+                    const questionId = `${catIndex}-${qIndex}-${option.rating}`;
+                    return this.selectedQuestions.some(q => q.id === questionId);
+                },
+                
+                removeQuestion(index) {
+                    this.selectedQuestions.splice(index, 1);
+                },
+
+                copyToClipboard() {
+                    const textToCopy = this.selectedQuestions.map((q, i) => `${i + 1}. ${q.text}`).join('\n');
+                    
+                    // A fallback for navigator.clipboard which may not work in all iframe contexts
+                    const textArea = document.createElement("textarea");
+                    textArea.value = textToCopy;
+                    textArea.style.position = "fixed"; //avoid scrolling to bottom
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        this.copyButtonText = 'Copied!';
+                    } catch (err) {
+                        this.copyButtonText = 'Copy Failed!';
+                        console.error('Fallback: Oops, unable to copy', err);
+                    }
+                    document.body.removeChild(textArea);
+
+                    setTimeout(() => {
+                        this.copyButtonText = 'Copy to Clipboard';
+                    }, 2000);
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>
